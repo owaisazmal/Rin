@@ -19,6 +19,16 @@ Sample data, not a real month. The full set of widget layouts for both
 platforms is in [`screenshots/widgets.md`](screenshots/widgets.md), and every
 screen on phones, iPads and tablets is in [`screenshots/`](screenshots/).
 
+## Try it
+
+Rin is in beta on both platforms.
+
+- **iOS:** [join the beta on TestFlight](https://testflight.apple.com/join/aaMmYEdx).
+  Install Apple's TestFlight app first, then open the link on your iPhone or iPad.
+- **Android:** [join the test on Google Play](https://play.google.com/apps/testing/com.owaiskhan.monthlyplanning).
+  Open it signed in to your Google account, tap *Become a tester*, then
+  install Rin from the Play Store link on that page.
+
 ## Open, and staying that way
 
 I built this for myself, and then put it somewhere anyone could take it.
