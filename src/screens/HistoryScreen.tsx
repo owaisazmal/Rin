@@ -25,6 +25,7 @@ import {
 } from '../history';
 import { useHistory } from '../hooks/useHistory';
 import { useNow } from '../hooks/useNow';
+import { usePageFit } from '../hooks/usePageFit';
 import { startOfDay } from '../dates';
 import { COLUMN, FONT, Palette, RADIUS, SCALE, cardSurface, useTheme, wrapSafe } from '../theme';
 
@@ -65,11 +66,17 @@ export default function HistoryScreen({ tasks, active, initialFilter, onClose }:
   const shown = useMemo(() => filterHistory(days, filter), [days, filter]);
   const totals = useMemo(() => historyTotals(shown), [shown]);
 
+  // two columns of days on a tablet, newest first along each row
+  const fit = usePageFit();
+  const two = fit.columns === 2;
   const renderDay = useCallback(
-    ({ item }: { item: HistoryDay }) => (
-      <DayCard day={item} today={todayStart} palette={palette} styles={styles} />
-    ),
-    [todayStart, palette, styles]
+    ({ item }: { item: HistoryDay }) => {
+      const card = (
+        <DayCard day={item} today={todayStart} fill={two} palette={palette} styles={styles} />
+      );
+      return two ? <View style={{ width: fit.column }}>{card}</View> : card;
+    },
+    [todayStart, palette, styles, two, fit.column]
   );
 
   // an element, not a component, so the segmented control isn't remounted
@@ -148,10 +155,14 @@ export default function HistoryScreen({ tasks, active, initialFilter, onClose }:
     >
       {/* virtualised: an active year runs to hundreds of day cards */}
       <FlatList
+        // a list can't change its column count in place, so a new count is a new list
+        key={fit.columns}
+        numColumns={fit.columns}
+        columnWrapperStyle={two ? styles.dayRow : undefined}
         data={shown}
         keyExtractor={keyOf}
         renderItem={renderDay}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { maxWidth: fit.max }]}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
@@ -199,11 +210,14 @@ function Summary({
 const DayCard = React.memo(function DayCard({
   day,
   today,
+  fill,
   palette,
   styles,
 }: {
   day: HistoryDay;
   today: number;
+  /** as tall as the other card in its row */
+  fill: boolean;
   palette: Palette;
   styles: ReturnType<typeof makeStyles>;
 }) {
@@ -212,7 +226,7 @@ const DayCard = React.memo(function DayCard({
     day.habitCount > 0 && day.marks.length > 0 ? `${day.done}/${day.habitCount}` : undefined;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, fill && styles.fill]}>
       <SectionHeader
         title={dayHeading(day, today)}
         right={tally ? <CountBadge label={tally} /> : undefined}
@@ -294,6 +308,8 @@ const makeStyles = (p: Palette) =>
     header: {
       marginBottom: 18,
     },
+    dayRow: { justifyContent: 'space-between' },
+    fill: { flexGrow: 1 },
     filter: {
       marginBottom: 16,
     },

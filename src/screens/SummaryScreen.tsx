@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import PageColumns from '../components/PageColumns';
 import ScreenHeader from '../components/ScreenHeader';
 import SectionHeader, { CountBadge } from '../components/SectionHeader';
 import { MONTH_NAMES } from '../dates';
 import { device } from '../device';
 import { useNow } from '../hooks/useNow';
+import { usePageFit } from '../hooks/usePageFit';
+import { COLUMN_GAP, PageFit } from '../fit';
 import { HabitRate, MonthSummary, summarizeMonth } from '../monthSummary';
 import { YearMonthSummary, loadYearSummary } from '../storage';
 import { Task } from '../tasks';
@@ -78,6 +81,7 @@ export default function SummaryScreen({ source, tasks, onClose }: Props) {
   const styles = useMemo(() => makeStyles(palette), [palette]);
   const now = useNow(60_000);
   const previous = usePreviousMonth(source);
+  const fit = usePageFit();
 
   const summary = useMemo(
     () =>
@@ -87,7 +91,10 @@ export default function SummaryScreen({ source, tasks, onClose }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { maxWidth: fit.max }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
           title="SUMMARY"
           subtitle={source ? `${MONTH_NAMES[source.month]} ${source.year}` : undefined}
@@ -106,7 +113,13 @@ export default function SummaryScreen({ source, tasks, onClose }: Props) {
         ) : null}
 
         {source && summary ? (
-          <Body summary={summary} month={source.month} palette={palette} styles={styles} />
+          <Body
+            summary={summary}
+            month={source.month}
+            fit={fit}
+            palette={palette}
+            styles={styles}
+          />
         ) : null}
       </ScrollView>
     </SafeAreaView>
@@ -116,11 +129,13 @@ export default function SummaryScreen({ source, tasks, onClose }: Props) {
 function Body({
   summary: s,
   month,
+  fit,
   palette,
   styles,
 }: {
   summary: MonthSummary;
   month: number;
+  fit: PageFit;
   palette: Palette;
   styles: Styles;
 }) {
@@ -151,138 +166,141 @@ function Body({
     (s.habitCount > 0 || s.previous.totals.habitCount > 0);
 
   return (
-    <>
-      <Overview summary={s} name={name} palette={palette} styles={styles} />
+    <PageColumns fit={fit} gap={COLUMN_GAP}>
+      <>
+          <Overview summary={s} name={name} palette={palette} styles={styles} />
 
-      {tracking && s.habits.length ? (
-        <View style={styles.card}>
-          <SectionHeader title="HABITS" />
-          {s.best.length ? (
-            <View style={styles.facts}>
-              <Fact label="Best" value={tied(s.best)} styles={styles} />
-              <Fact label="Weakest" value={tied(s.weakest)} styles={styles} />
+          {tracking && s.habits.length ? (
+            <View style={styles.card}>
+              <SectionHeader title="HABITS" />
+              {s.best.length ? (
+                <View style={styles.facts}>
+                  <Fact label="Best" value={tied(s.best)} styles={styles} />
+                  <Fact label="Weakest" value={tied(s.weakest)} styles={styles} />
+                </View>
+              ) : null}
+              <View style={styles.habitList}>
+                {s.habits.map((h) => (
+                  <HabitRow key={h.id} habit={h} palette={palette} styles={styles} />
+                ))}
+              </View>
             </View>
           ) : null}
-          <View style={styles.habitList}>
-            {s.habits.map((h) => (
-              <HabitRow key={h.id} habit={h} palette={palette} styles={styles} />
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {comparing && s.previous ? (
-        <View style={styles.card}>
-          <SectionHeader title={`VS ${MONTH_NAMES[s.previous.month]}`} />
-          {s.phase === 'current' ? (
-            <Text style={[styles.note, styles.noteGap]}>
-              {name} so far, against all of {monthName(s.previous.month)}. The counts are still
-              growing.
-            </Text>
-          ) : null}
-          <Change
-            label="Completion"
-            from={s.previous.totals.pct === null ? '–' : `${s.previous.totals.pct}%`}
-            to={s.pct === null ? '–' : `${s.pct}%`}
-            delta={s.previous.change.pct}
-            unit=" pts"
-            palette={palette}
-            styles={styles}
-          />
-          <Change
-            label="Done"
-            from={String(s.previous.totals.done)}
-            to={String(s.done)}
-            delta={s.previous.change.done}
-            judged={s.phase === 'past'}
-            palette={palette}
-            styles={styles}
-          />
-          <Change
-            label="Missed"
-            from={String(s.previous.totals.missed)}
-            to={String(s.missed)}
-            delta={s.previous.change.missed}
-            lowerIsBetter
-            judged={s.phase === 'past'}
-            palette={palette}
-            styles={styles}
-          />
-          <Change
-            label="Longest streak"
-            from={String(s.previous.totals.longestStreak)}
-            to={plural(s.longestStreak, 'day')}
-            delta={s.previous.change.longestStreak}
-            judged={s.phase === 'past'}
-            palette={palette}
-            styles={styles}
-          />
-        </View>
-      ) : null}
-
-      <View style={styles.card}>
-        <SectionHeader
-          title="KEY GOALS"
-          right={
-            s.goals.total ? <CountBadge label={`${s.goals.done}/${s.goals.total}`} /> : undefined
-          }
-        />
-        {s.goals.total ? (
-          <View style={styles.list}>
-            {s.goals.named.map((g, i) => (
-              <View
-                key={i}
-                accessible
-                accessibilityLabel={`${g.text.trim()}, ${g.done ? 'done' : 'not done'}`}
-                style={[styles.row, g.done && styles.rowDone]}
-              >
-                <Text style={[styles.rowMark, { color: g.done ? palette.done : palette.inkSoft }]}>
-                  {g.done ? '✓' : '○'}
+      </>
+      <>
+          {comparing && s.previous ? (
+            <View style={styles.card}>
+              <SectionHeader title={`VS ${MONTH_NAMES[s.previous.month]}`} />
+              {s.phase === 'current' ? (
+                <Text style={[styles.note, styles.noteGap]}>
+                  {name} so far, against all of {monthName(s.previous.month)}. The counts are still
+                  growing.
                 </Text>
-                <Text style={styles.rowText}>{g.text.trim()}</Text>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.note}>
-            {s.phase === 'past' ? `No key goals were set for ${name}.` : 'No key goals set yet.'}
-          </Text>
-        )}
-      </View>
+              ) : null}
+              <Change
+                label="Completion"
+                from={s.previous.totals.pct === null ? '–' : `${s.previous.totals.pct}%`}
+                to={s.pct === null ? '–' : `${s.pct}%`}
+                delta={s.previous.change.pct}
+                unit=" pts"
+                palette={palette}
+                styles={styles}
+              />
+              <Change
+                label="Done"
+                from={String(s.previous.totals.done)}
+                to={String(s.done)}
+                delta={s.previous.change.done}
+                judged={s.phase === 'past'}
+                palette={palette}
+                styles={styles}
+              />
+              <Change
+                label="Missed"
+                from={String(s.previous.totals.missed)}
+                to={String(s.missed)}
+                delta={s.previous.change.missed}
+                lowerIsBetter
+                judged={s.phase === 'past'}
+                palette={palette}
+                styles={styles}
+              />
+              <Change
+                label="Longest streak"
+                from={String(s.previous.totals.longestStreak)}
+                to={plural(s.longestStreak, 'day')}
+                delta={s.previous.change.longestStreak}
+                judged={s.phase === 'past'}
+                palette={palette}
+                styles={styles}
+              />
+            </View>
+          ) : null}
 
-      <View style={styles.card}>
-        <SectionHeader title="DEADLINES" />
-        {deadlineCount ? (
-          <View style={styles.strip}>
-            <Stat value={d.met} label="met" tone={palette.done} styles={styles} />
-            <Stat value={d.late} label="late" tone={palette.missed} styles={styles} />
-            <Stat value={d.overdue} label="missed" tone={palette.missed} styles={styles} />
-            {s.phase !== 'past' ? (
-              <Stat value={d.open} label="open" tone={palette.inkSoft} styles={styles} />
-            ) : null}
-          </View>
-        ) : (
-          <Text style={styles.note}>No deadlines fell due in {name}.</Text>
-        )}
-      </View>
-
-      <View style={styles.card}>
-        <SectionHeader title="OBSERVATIONS" />
-        {s.observations.length ? (
-          <View style={styles.list}>
-            {s.observations.map((text, i) => (
-              <View key={i} style={styles.row}>
-                <Text style={styles.rowText}>{text}</Text>
+          <View style={styles.card}>
+            <SectionHeader
+              title="KEY GOALS"
+              right={
+                s.goals.total ? <CountBadge label={`${s.goals.done}/${s.goals.total}`} /> : undefined
+              }
+            />
+            {s.goals.total ? (
+              <View style={styles.list}>
+                {s.goals.named.map((g, i) => (
+                  <View
+                    key={i}
+                    accessible
+                    accessibilityLabel={`${g.text.trim()}, ${g.done ? 'done' : 'not done'}`}
+                    style={[styles.row, g.done && styles.rowDone]}
+                  >
+                    <Text style={[styles.rowMark, { color: g.done ? palette.done : palette.inkSoft }]}>
+                      {g.done ? '✓' : '○'}
+                    </Text>
+                    <Text style={styles.rowText}>{g.text.trim()}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : (
+              <Text style={styles.note}>
+                {s.phase === 'past' ? `No key goals were set for ${name}.` : 'No key goals set yet.'}
+              </Text>
+            )}
           </View>
-        ) : (
-          <Text style={styles.note}>
-            {s.phase === 'past' ? `No observations were written in ${name}.` : 'No observations yet.'}
-          </Text>
-        )}
-      </View>
-    </>
+
+          <View style={styles.card}>
+            <SectionHeader title="DEADLINES" />
+            {deadlineCount ? (
+              <View style={styles.strip}>
+                <Stat value={d.met} label="met" tone={palette.done} styles={styles} />
+                <Stat value={d.late} label="late" tone={palette.missed} styles={styles} />
+                <Stat value={d.overdue} label="missed" tone={palette.missed} styles={styles} />
+                {s.phase !== 'past' ? (
+                  <Stat value={d.open} label="open" tone={palette.inkSoft} styles={styles} />
+                ) : null}
+              </View>
+            ) : (
+              <Text style={styles.note}>No deadlines fell due in {name}.</Text>
+            )}
+          </View>
+
+          <View style={styles.card}>
+            <SectionHeader title="OBSERVATIONS" />
+            {s.observations.length ? (
+              <View style={styles.list}>
+                {s.observations.map((text, i) => (
+                  <View key={i} style={styles.row}>
+                    <Text style={styles.rowText}>{text}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.note}>
+                {s.phase === 'past' ? `No observations were written in ${name}.` : 'No observations yet.'}
+              </Text>
+            )}
+          </View>
+      </>
+    </PageColumns>
   );
 }
 

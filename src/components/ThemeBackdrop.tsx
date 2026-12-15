@@ -27,12 +27,12 @@ export function quietLoop(p: VideoPlayer) {
   p.play();
 }
 
-export default function ThemeBackdrop() {
+export default function ThemeBackdrop({ columnMax = COLUMN.maxWidth }: { columnMax?: number }) {
   const { mode, palette } = useTheme();
   // past the gutter and any room beside a capped column, so the band has no side edges
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const beside = 16 + Math.max(0, (width - insets.left - insets.right - COLUMN.maxWidth) / 2);
+  const beside = 16 + Math.max(0, (width - insets.left - insets.right - columnMax) / 2);
   const bleed = { left: -(beside + insets.left), right: -(beside + insets.right) };
 
   // lags the palette: swapping the clip in the theme's own commit stalled it ~2s on Android

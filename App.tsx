@@ -13,6 +13,7 @@ import {
 } from './src/backupState';
 import { forgetLaunch } from './src/hooks/backupRuns';
 import { useAutoBackup } from './src/hooks/useAutoBackup';
+import { useTabletRotation } from './src/hooks/useTabletRotation';
 import type { PlannerLayout } from './src/layout';
 import type { QuotePrefs } from './src/quotes';
 import { loadIntroSeen, saveIntroSeen } from './src/onboarding';
@@ -49,6 +50,7 @@ export default function App() {
     JosefinSans_600SemiBold,
     JosefinSans_700Bold,
   });
+  useTabletRotation();
 
   const patchBackup = useCallback(
     (patch: Partial<BackupState>) =>

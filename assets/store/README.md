@@ -30,7 +30,7 @@ the App Store set shows the iOS home screen. Status bars and home indicators are
 cut from every capture, so the phone frame is platform-neutral.
 
 The iPad set comes from the iPad Pro 13" (M5) gallery shots in
-`screenshots/*/ios/tablet/ipad-pro-13-m5` (22 Oct 2026), shown at full width with no
+`screenshots/*/ios/tablet/ipad-pro-13-m5` (14 Dec 2026), shown at full width with no
 bezel, running off the bottom. The whole two-column planner fits that screen, so
 slide 02 uses the year-grid planner, where the daily check sits fully in view, and
 slide 05 uses `07-notes`, shot with the Deadlines card hidden so goals and notes

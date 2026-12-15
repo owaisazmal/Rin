@@ -49,7 +49,7 @@ import { damagedNotice } from './backupWording';
 import type { SummarySource } from './SummaryScreen';
 import { ChartType, NotificationPrefs } from '../settings';
 import { QuotePrefs, activeQuotes } from '../quotes';
-import { CARD_PADDING, RAIL_TOP, SPLIT_MAX, plannerFit, usesSideRail } from '../fit';
+import { CARD_PADDING, COLUMN_GAP, RAIL_TOP, plannerFit, spanOf, usesSideRail } from '../fit';
 import { COLUMN, FONT, Palette, cardSurface, useTheme, wrapSafe } from '../theme';
 import { CardKind, CardRef, MAX_OBSERVATIONS, MAX_OBSERVATION_LEN, cardItemsIn } from '../types';
 
@@ -340,11 +340,23 @@ export default function PlannerScreen({
 
   const shownSlots = layout.slots.filter((slot) => slot.shown);
   const fit = plannerFit(windowSize, insets);
-  // with every card hidden there is nothing for a second column to hold
-  const split = fit.split && shownSlots.length > 0;
+  // three columns put the daily check beside the tracker instead of under it
+  const sideBySide = fit.columns === 3;
+  // with every card hidden there is nothing for the last column to hold
+  const split = fit.columns > 1 && shownSlots.length > 0;
+  const shownColumns = split ? fit.columns : sideBySide ? 2 : 1;
   // a set width, not flex: Yoga keeps a stale flex basis when a live resize turns the stack into a row
-  const columnStyle = split ? [styles.column, { width: fit.column }] : styles.stack;
+  const columnWidth = { width: fit.column };
+  const leadStyle = sideBySide
+    ? [styles.lead, { width: 2 * fit.column + COLUMN_GAP }]
+    : split
+      ? [styles.column, columnWidth]
+      : styles.stack;
+  const cellStyle = sideBySide ? columnWidth : null;
+  const cardsStyle = split ? [styles.column, columnWidth] : styles.stack;
   const rail = usesSideRail(insets);
+  // a wide header has room to name its buttons
+  const captioned = fit.columns > 1 && !rail;
 
   /** The tracker's chart; the month charts with no single day to land on keep their taps to themselves */
   const renderChart = () => {
@@ -398,12 +410,23 @@ export default function PlannerScreen({
     <>
       <StreakBadge days={streakDays} palette={palette} />
       {[
-        { label: 'Month summary', onPress: openSummary, Icon: SummaryIcon },
-        { label: 'Customize cards', onPress: () => setEditingLayout(true), Icon: EditIcon },
-        { label: 'History', onPress: () => onOpenHistory(), Icon: HistoryIcon },
-        { label: 'Settings', onPress: onOpenSettings, Icon: SettingsIcon },
-      ].map(({ label, onPress, Icon }) => (
-        <RoundButton key={label} label={label} onPress={onPress} hitSlop={4}>
+        { label: 'Month summary', caption: 'SUMMARY', onPress: openSummary, Icon: SummaryIcon },
+        {
+          label: 'Customize cards',
+          caption: 'CARDS',
+          onPress: () => setEditingLayout(true),
+          Icon: EditIcon,
+        },
+        { label: 'History', caption: 'HISTORY', onPress: () => onOpenHistory(), Icon: HistoryIcon },
+        { label: 'Settings', caption: 'SETTINGS', onPress: onOpenSettings, Icon: SettingsIcon },
+      ].map(({ label, caption, onPress, Icon }) => (
+        <RoundButton
+          key={label}
+          label={label}
+          caption={captioned ? caption : undefined}
+          onPress={onPress}
+          hitSlop={4}
+        >
           <Icon color={palette.ink} />
         </RoundButton>
       ))}
@@ -421,7 +444,7 @@ export default function PlannerScreen({
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <KeyboardSafeScroll
-          contentContainerStyle={[styles.content, split && styles.contentSplit]}
+          contentContainerStyle={[styles.content, { maxWidth: spanOf(shownColumns, fit.column) }]}
           // the card editor has fields of its own, and is drawn over this page
           keyboardElsewhere={editingLayout}
         >
@@ -448,39 +471,43 @@ export default function PlannerScreen({
 
           {/* the same tree either way, so folding or turning the phone keeps every card mounted */}
           <View style={split ? styles.columns : styles.stack}>
-            <View style={columnStyle}>
-              <TrackerCard
-                chart={chart}
-                onSetChart={onSetChart}
-                anim={chartAnim}
-                enterFrom={enterFrom}
-                stats={stats}
-                hasHabits={data.habits.length > 0}
-                onShare={() => setSharing(true)}
-              >
-                {renderChart()}
-              </TrackerCard>
+            <View style={leadStyle}>
+              <View style={cellStyle}>
+                <TrackerCard
+                  chart={chart}
+                  onSetChart={onSetChart}
+                  anim={chartAnim}
+                  enterFrom={enterFrom}
+                  stats={stats}
+                  hasHabits={data.habits.length > 0}
+                  onShare={() => setSharing(true)}
+                >
+                  {renderChart()}
+                </TrackerCard>
+              </View>
 
-              <DailyCheck
-                day={selectedDay}
-                daysInMonth={daysInMonth}
-                monthName={MONTH_NAMES[month]}
-                when={dayWhen(year, month, selectedDay, todayRef)}
-                canMark={(habitId) => canMarkCell(selectedDay, habitId)}
-                habits={data.habits}
-                grid={data.grid}
-                onSet={setCell}
-                onShiftDay={(d) =>
-                  setSelectedDay((prev) => Math.min(Math.max(prev + d, 1), daysInMonth))
-                }
-                onAdd={addHabit}
-                onRename={renameHabit}
-                onRemove={removeHabit}
-              />
+              <View style={cellStyle}>
+                <DailyCheck
+                  day={selectedDay}
+                  daysInMonth={daysInMonth}
+                  monthName={MONTH_NAMES[month]}
+                  when={dayWhen(year, month, selectedDay, todayRef)}
+                  canMark={(habitId) => canMarkCell(selectedDay, habitId)}
+                  habits={data.habits}
+                  grid={data.grid}
+                  onSet={setCell}
+                  onShiftDay={(d) =>
+                    setSelectedDay((prev) => Math.min(Math.max(prev + d, 1), daysInMonth))
+                  }
+                  onAdd={addHabit}
+                  onRename={renameHabit}
+                  onRemove={removeHabit}
+                />
+              </View>
             </View>
 
             {/* Arranged in the layout editor; a hidden card is not drawn. */}
-            <View style={columnStyle}>{shownSlots.map(renderCard)}</View>
+            <View style={cardsStyle}>{shownSlots.map(renderCard)}</View>
           </View>
         </KeyboardSafeScroll>
 
@@ -544,12 +571,12 @@ const makeStyles = (p: Palette) =>
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 48,
-      gap: 14,
+      gap: COLUMN_GAP,
     },
-    contentSplit: { maxWidth: SPLIT_MAX },
-    stack: { gap: 14 },
+    stack: { gap: COLUMN_GAP },
     columns: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-    column: { gap: 14 },
+    column: { gap: COLUMN_GAP },
+    lead: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
     /** the actions drop below the mark when a narrow screen or large text leaves no room */
     header: {
       flexDirection: 'row',

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BackButton from '../components/BackButton';
+import PageColumns from '../components/PageColumns';
 import SectionHeader from '../components/SectionHeader';
 import SegmentedControl from '../components/SegmentedControl';
 import {
@@ -46,6 +47,7 @@ import {
 } from '../importData';
 import { pickImport } from '../importFile';
 import type { BackupStatus } from '../hooks/useAutoBackup';
+import { usePageFit } from '../hooks/usePageFit';
 import { backupCard, nameOf, restoreFailure } from './backupWording';
 import { device } from '../device';
 import type { BackupHolds, RestoreFailure } from './backupWording';
@@ -100,10 +102,14 @@ interface Props extends BackupProps {
 export default function DataScreen({ quotes, onImported, onBack, ...backup }: Props) {
   const { palette } = useTheme();
   const styles = useMemo(() => makeStyles(palette), [palette]);
+  const fit = usePageFit();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} overScrollMode="never">
+      <ScrollView
+        contentContainerStyle={[styles.content, { maxWidth: fit.max }]}
+        overScrollMode="never"
+      >
         <View style={[styles.pageHead, styles.header]}>
           <BackButton onPress={onBack} label="Back to settings" />
           <Text
@@ -115,9 +121,18 @@ export default function DataScreen({ quotes, onImported, onBack, ...backup }: Pr
           </Text>
         </View>
 
-        <BackupSection styles={styles} {...backup} />
-        <ExportSection styles={styles} palette={palette} />
-        <ImportSection styles={styles} palette={palette} quotes={quotes} onImported={onImported} />
+        <PageColumns fit={fit}>
+          <BackupSection styles={styles} {...backup} />
+          <>
+            <ExportSection styles={styles} palette={palette} />
+            <ImportSection
+              styles={styles}
+              palette={palette}
+              quotes={quotes}
+              onImported={onImported}
+            />
+          </>
+        </PageColumns>
       </ScrollView>
     </SafeAreaView>
   );

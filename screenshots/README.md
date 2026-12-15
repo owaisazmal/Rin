@@ -20,8 +20,8 @@ A device's dark folder holds shots 01–09 and its light folder holds 10–13, s
 - dark: `01-intro` · `02-welcome` · `03-planner-empty` · `04-planner` · `05-daily-check` · `06-deadlines-goals` · `07-notes` · `08-year-grid` · `09-settings`
 - light: `10-settings-light` · `11-history-light` · `12-year-grid-light` · `13-planner-light`
 
-On the iPads other than the mini, and the 10-inch Android tablet held upright, the two-column planner barely scrolls, so `07-notes` is shot with the Deadlines card hidden to bring goals and notes to the top.
+On the iPads other than the mini, and the 10-inch Android tablet held upright, the two- or three-column planner barely scrolls, so `07-notes` is shot with the Deadlines card hidden to bring goals and notes to the top.
 
 [`widgets.md`](widgets.md) says what each widget shot shows, and [`readme/`](readme/) holds the four images the main README uses.
 
-Taken on 9 Oct 2026 from debug builds on iOS 27.0 simulators and an Android 16 emulator (the `duo/` shots, the iPad shots other than the mini and the Android tablet shots other than the 7-inch on 22 Oct 2026, the Duo's on an iPhone Duo simulator running iOS 27.1), with the sample data in [`assets/store/tools/seed-sample-data.py`](../assets/store/tools/seed-sample-data.py). Device shots are JPEG to keep the repo light. Store listing images live in [`assets/store/`](../assets/store/).
+Taken on 9 Oct 2026 from debug builds on iOS 27.0 simulators and an Android 16 emulator (the `duo/` shots on 22 Oct 2026 on an iPhone Duo simulator running iOS 27.1, and every `tablet/` shot on 14 Dec 2026, the iPads' on iOS 27.2 simulators), with the sample data in [`assets/store/tools/seed-sample-data.py`](../assets/store/tools/seed-sample-data.py). Device shots are JPEG to keep the repo light. Store listing images live in [`assets/store/`](../assets/store/).
