@@ -6,8 +6,8 @@
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",
     "@expo-google-fonts/josefin-sans": "^0.4.2",
-    "@noble/ciphers": "^2.4.0",
-    "@noble/hashes": "^2.4.0",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-firebase/app": "^26.4.2",
     "@react-native-firebase/app-check": "^26.4.2",
